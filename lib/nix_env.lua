@@ -125,6 +125,7 @@ end
 -- Run `nix print-dev-env --json` and cache the result to install_path
 -- Called during `mise install`, not during `mise exec`
 function M.cache_dev_env(flake_ref, install_path)
+  if M.get_env_mode() == "path-only" then return end
   if not flake_ref or flake_ref == "" then
     return nil, "no flake reference provided"
   end

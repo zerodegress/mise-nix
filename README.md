@@ -17,7 +17,7 @@ A [Mise](https://github.com/jdx/mise) plugin that brings the power of the [Nix](
 ## Installation
 
 ```sh
-mise plugin install nix https://github.com/jbadeau/mise-nix.git
+mise plugin install nix https://github.com/zerodegress/mise-nix.git
 ```
 
 ## Quick Start
@@ -52,7 +52,8 @@ mise install nix:hello@stable
 ```sh
 # GitHub
 mise install "nix:hello@github+nixos/nixpkgs"
-mise install "nix:hello@nixos/nixpkgs#hello"
+mise use -g nix:nixd@github+nixos/nixpkgs
+mise install "nix:github+nixos/nixpkgs#hello@latest"
 
 # GitLab
 mise install "nix:mytool@gitlab+group/project"
@@ -63,6 +64,21 @@ mise install "nix:hello@https+github.com/nixos/nixpkgs.git#hello"
 # Git SSH URLs
 mise install "nix:mytool@ssh+git@github.com/owner/repo.git#default"
 ```
+
+For GitHub NixOS/nixpkgs, the tool name selects the package when the
+version has no explicit attribute. Other repositories keep their default
+output. Put an explicit `#attribute` before `@` on mise versions that
+reject hashes in version strings. To pin a revision, append it to the
+repository path, e.g. `nix:nixd@github+nixos/nixpkgs/<commit>`.
+
+### Garbage collection
+
+Standard CLI installs in symlink mode register the mise version path as
+an indirect Nix GC root. Joined outputs have one root per output under
+the version directory. Uninstalling the version releases these roots.
+Existing installs need a reinstall to gain protection. Moving the mise
+data directory requires re-registering the roots. Copy mode and editor
+extensions are outside this guarantee.
 
 ### Local Flakes
 

@@ -61,7 +61,7 @@ function M.from_flake(flake_ref, version_hint)
   local outputs, built_ref = flake.build(flake_ref, version_hint)
   
   return {
-    flake_ref = flake_ref,
+    flake_ref = built_ref,
     version = built_ref,
     outputs = outputs
   }

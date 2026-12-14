@@ -102,6 +102,17 @@ function M.parse_git_ref_syntax(flake_url)
   return flake_url
 end
 
+-- Only nixpkgs uses the requested package as the implicit output.
+function M.for_tool(ref, tool)
+  if ref:find("#", 1, true) then return ref end
+  local url = M.convert_custom_git_prefix(ref):lower()
+  if url:match("^github:nixos/nixpkgs$") or url:match("^github:nixos/nixpkgs[/?]") then
+    if not tool:match("^[%w_+.-]+$") then error("Invalid nixpkgs attribute") end
+    return ref .. "#" .. tool
+  end
+  return ref
+end
+
 -- Parse flake reference into components with enhanced ref support
 function M.parse_reference(flake_ref)
   -- Handle VSCode install syntax (vscode+install=vscode-extensions.publisher.extension)

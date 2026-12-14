@@ -4,7 +4,7 @@ _G.RUNTIME = {
   archType = "amd64"
 }
 
-local symlink_calls = {}
+local roots = {}
 local mkdir_calls = {}
 local link_output_calls = {}
 
@@ -72,8 +72,8 @@ package.loaded["vscode"] = {
 }
 
 package.loaded["shell"] = {
-  symlink_force = function(src, dst)
-    table.insert(symlink_calls, { src = src, dst = dst })
+  exec = function(fmt, ...)
+    table.insert(roots, string.format(fmt, ...))
   end,
   mkdir_force = function(path)
     table.insert(mkdir_calls, path)
@@ -104,7 +104,7 @@ local install = require("install")
 
 describe("Install module", function()
   before_each(function()
-    symlink_calls = {}
+    roots = {}
     mkdir_calls = {}
     link_output_calls = {}
   end)
@@ -112,7 +112,6 @@ describe("Install module", function()
   it("should have all required functions", function()
     assert.is_function(install.standard_tool)
     assert.is_function(install.multi_output_tool)
-    assert.is_function(install.flake_with_hash_workaround)
     assert.is_function(install.from_nixhub)
     assert.is_function(install.from_flake)
   end)
@@ -122,9 +121,7 @@ describe("Install module", function()
       assert.has_no.errors(function()
         install.standard_tool("/nix/store/abc", "/usr/local/bin/tool", "nodejs")
       end)
-      assert.equal(1, #symlink_calls)
-      assert.equal("/nix/store/abc", symlink_calls[1].src)
-      assert.equal("/usr/local/bin/tool", symlink_calls[1].dst)
+      assert.same({"nix-store --realise '/nix/store/abc' --add-root '/usr/local/bin/tool'"}, roots)
     end)
   end)
 
@@ -136,7 +133,10 @@ describe("Install module", function()
         "pkg"
       )
 
-      assert.equal(0, #symlink_calls)
+      assert.same({
+        "nix-store --realise '/nix/store/pkg-bin' --add-root '/install/path/.nix-root-1'",
+        "nix-store --realise '/nix/store/pkg-man' --add-root '/install/path/.nix-root-2'"
+      }, roots)
       assert.equal(1, #mkdir_calls)
       assert.equal("/install/path", mkdir_calls[1])
       assert.equal(1, #link_output_calls)
@@ -170,17 +170,7 @@ describe("Install module", function()
       assert.equal(1, #mkdir_calls)
       assert.equal("/install/path", mkdir_calls[1])
       assert.equal(1, #link_output_calls)
-      assert.equal(1, #symlink_calls) -- hash workaround only
-      assert.equal("/nix/store/multi-bin", symlink_calls[1].src)
-      assert.is_not_equal("/install/path", symlink_calls[1].dst)
-    end)
-  end)
-
-  describe("flake_with_hash_workaround", function()
-    it("should handle workaround without error", function()
-      assert.has_no.errors(function()
-        install.flake_with_hash_workaround("/nix/store/abc123-tool", "/install/path")
-      end)
+      assert.equal(2, #roots)
     end)
   end)
 end)

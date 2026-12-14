@@ -63,7 +63,7 @@ function PLUGIN:BackendInstall(ctx)
     result = install.from_flake(tool, requested_version, install_path)
 
   elseif flake.is_reference(requested_version) then
-    result = install.from_flake(requested_version, "", install_path)
+    result = install.from_flake(flake.for_tool(requested_version, tool), "", install_path)
 
   else
     result = install.from_nixhub(tool, requested_version, install_path)

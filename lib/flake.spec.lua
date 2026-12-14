@@ -116,3 +116,15 @@ describe("Flake module", function()
     end)
   end)
 end)
+describe("Implicit nixpkgs attributes", function()
+  it("uses the requested tool for nixpkgs and its branches", function()
+    for _, ref in ipairs({"github+nixos/nixpkgs", "github:NixOS/nixpkgs/master"}) do
+      assert.equal(ref .. "#nixd", flake.for_tool(ref, "nixd"))
+    end
+  end)
+  it("preserves explicit attributes and unrelated defaults", function()
+    for _, ref in ipairs({"github+nixos/nixpkgs#hello", "github+owner/repo", "github+nixos/nixpkgs-extra"}) do
+      assert.equal(ref, flake.for_tool(ref, "nixd"))
+    end
+  end)
+end)
